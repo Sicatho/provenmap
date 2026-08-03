@@ -1,5 +1,8 @@
 # provenmap
 
+[![CI](https://github.com/Sicatho/provenmap/actions/workflows/ci.yml/badge.svg)](https://github.com/Sicatho/provenmap/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/provenmap)](https://pypi.org/project/provenmap/)
+
 **A project map where DONE is computed, never filed.**
 
 Every tracker you have ever used lets anyone — you on an optimistic day, a teammate in a hurry, an AI coding agent that just announced *"implemented and fully wired up!"* — set a status field to `done`. The status is an assertion. Nothing checks it. Over time the board drifts from the code, and the drift is always in the same flattering direction.
