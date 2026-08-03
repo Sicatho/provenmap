@@ -1,0 +1,196 @@
+{
+ "schema": "provenmap_v1",
+ "authored_by": "demo",
+ "authored_at": "2026-08-04",
+ "axis_weights": {
+  "designed": 0.15,
+  "built": 0.35,
+  "connected": 0.25,
+  "verified": 0.25
+ },
+ "size_weights": {
+  "S": 1,
+  "M": 2,
+  "L": 4,
+  "XL": 8
+ },
+ "census": {
+  "production_roots": [
+   "src"
+  ],
+  "aux_roots": [
+   "tools"
+  ],
+  "include_globs": [
+   "*.py"
+  ],
+  "skip_dir_prefixes": [
+   ".",
+   "__pycache__",
+   "tests",
+   "test"
+  ],
+  "skip_file_prefixes": [
+   "test_"
+  ],
+  "definition_pattern": "^(async\\s+def|def|class)\\s"
+ },
+ "current_pointer": {
+  "active_arc": "CORE",
+  "active_item": "CORE.search",
+  "next_items": [
+   "CORE.export"
+  ],
+  "note": "search is the active build; export waits on a real production caller"
+ },
+ "arcs": [
+  {
+   "id": "CORE",
+   "title": "snippet core",
+   "disposition": "active",
+   "summary": "Store, search, and export -- the reason clipnest exists.",
+   "items": [
+    {
+     "id": "CORE.store",
+     "title": "persist snippets with stable ids",
+     "size": "M",
+     "disposition": "active",
+     "acceptance": "a snippet added via the real CLI is findable in a live run",
+     "census_targets": [
+      "save_snippet"
+     ],
+     "designed": [
+      {
+       "kind": "doc",
+       "ref": "docs/STORE_DESIGN.md",
+       "date": "2026-08-04",
+       "by": "demo"
+      }
+     ],
+     "built": [
+      {
+       "kind": "commit",
+       "ref": "9f2ab41",
+       "date": "2026-08-04",
+       "by": "demo",
+       "note": "fictional commit for the demo"
+      }
+     ],
+     "connected": [
+      {
+       "kind": "callsite",
+       "ref": "src/cli.py:8",
+       "date": "2026-08-04",
+       "by": "demo",
+       "note": "digest=bbe74523097f hits=3 (production=3, aux=0) patterns=save_snippet entry=src/cli.py:6"
+      }
+     ],
+     "verified": [
+      {
+       "kind": "artifact",
+       "ref": "artifacts/store_live_run.txt",
+       "date": "2026-08-04",
+       "by": "demo"
+      }
+     ]
+    },
+    {
+     "id": "CORE.search",
+     "title": "ranked snippet search",
+     "size": "M",
+     "disposition": "active",
+     "acceptance": "a live `clipnest find` returns the snippet added in the same session",
+     "census_targets": [
+      "search_snippets"
+     ],
+     "designed": [
+      {
+       "kind": "doc",
+       "ref": "docs/SEARCH_DESIGN.md",
+       "date": "2026-08-04",
+       "by": "demo"
+      }
+     ],
+     "built": [
+      {
+       "kind": "commit",
+       "ref": "b7c3d15",
+       "date": "2026-08-04",
+       "by": "demo",
+       "note": "fictional commit for the demo"
+      }
+     ],
+     "connected": [],
+     "verified": [],
+     "deps": [
+      "CORE.store"
+     ]
+    },
+    {
+     "id": "CORE.export",
+     "title": "one-page HTML export",
+     "size": "S",
+     "disposition": "active",
+     "acceptance": "a live export opens in a browser with all snippets present",
+     "census_targets": [
+      "export_html"
+     ],
+     "designed": [
+      {
+       "kind": "doc",
+       "ref": "docs/EXPORT_DESIGN.md",
+       "date": "2026-08-04",
+       "by": "demo"
+      }
+     ],
+     "built": [
+      {
+       "kind": "commit",
+       "ref": "44e0a92",
+       "date": "2026-08-04",
+       "by": "demo",
+       "note": "fictional commit for the demo"
+      }
+     ],
+     "connected": [
+      {
+       "kind": "attestation",
+       "ref": "maintainer believes the exporter is wired into the CLI",
+       "date": "2026-08-04",
+       "by": "demo",
+       "note": "CENSUS-PENDING: `provenmap census CORE.export` refuses -- only tools/preview.py calls export_html"
+      }
+     ],
+     "verified": [],
+     "note": "the census REFUSES connected here: only tools/preview.py calls export_html, and aux is not the production path"
+    }
+   ]
+  },
+  {
+   "id": "UX",
+   "title": "polish",
+   "disposition": "queued",
+   "items": [
+    {
+     "id": "UX.themes",
+     "title": "color themes for terminal output",
+     "size": "S",
+     "disposition": "deferred",
+     "trigger": "after CORE.export is verified",
+     "acceptance": "a theme flag changes live output colors",
+     "designed": [],
+     "built": [],
+     "connected": [],
+     "verified": []
+    }
+   ]
+  }
+ ],
+ "integrity": {
+  "algo": "sha256",
+  "hash": "50702380bae831e3d783e313fb5b48ae77cc572d4b3e8263acde5c7c842309ba",
+  "stamped_at": "2026-08-04T00:26:33",
+  "by": "demo",
+  "reason": "pointer"
+ }
+}

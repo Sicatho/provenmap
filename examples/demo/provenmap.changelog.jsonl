@@ -1,0 +1,12 @@
+{"ts": "2026-08-04T00:26:32", "cmd": "init", "detail": "scaffolded fresh map", "by": "demo", "hash": "0a565aa66ab40a88f7c613d213dbb3b88eb4d0e4d1b270ce206573045d154b29"}
+{"ts": "2026-08-04T00:26:32", "cmd": "edit", "detail": "demo project structure", "by": "demo", "hash": "5145428e50701ea227af64a8b9a964fabea2f96cdaef8843ba0a7a34c611a277"}
+{"ts": "2026-08-04T00:26:32", "cmd": "file", "detail": "CORE.store.designed += doc:docs/STORE_DESIGN.md", "by": "demo", "hash": "3c08a543b91c95974d1a7150c688663a9b912dbb18f5e74552f95c3cee4f4eb8"}
+{"ts": "2026-08-04T00:26:33", "cmd": "file", "detail": "CORE.store.built += commit:9f2ab41", "by": "demo", "hash": "895485cef54ee8636e809a0262a1137c2d496d989e18a9d6a655514c85326219"}
+{"ts": "2026-08-04T00:26:33", "cmd": "census", "detail": "CORE.store.connected += callsite:src/cli.py:8 digest=bbe74523097f hits=3 (production=3, aux=0) patterns=save_snippet entry=src/cli.py:6", "by": "demo", "hash": "f48fe1a05a6fbc61b92310cb67768b930762833250120ef2c9712c8027a353dd"}
+{"ts": "2026-08-04T00:26:33", "cmd": "file", "detail": "CORE.store.verified += artifact:artifacts/store_live_run.txt", "by": "demo", "hash": "f73a8112d5b02814bb3688eaf07644320c9d721cc10921705df30a57ff603cc8"}
+{"ts": "2026-08-04T00:26:33", "cmd": "file", "detail": "CORE.search.designed += doc:docs/SEARCH_DESIGN.md", "by": "demo", "hash": "5adb9d68ea6b9389d9c378504c540d3ece034587f664a418489e2c092ad66d7a"}
+{"ts": "2026-08-04T00:26:33", "cmd": "file", "detail": "CORE.search.built += commit:b7c3d15", "by": "demo", "hash": "80a0e97921408566daef0b6cc727d26f7cc79830e3193d852b80b0f6939ea932"}
+{"ts": "2026-08-04T00:26:33", "cmd": "file", "detail": "CORE.export.designed += doc:docs/EXPORT_DESIGN.md", "by": "demo", "hash": "ac86ff629aa60fc65824bd462fd9b671f44d65fa29b6fad0a209c12e85ff554a"}
+{"ts": "2026-08-04T00:26:33", "cmd": "file", "detail": "CORE.export.built += commit:44e0a92", "by": "demo", "hash": "6504c1e19c1d21e143a4db0f1b7e24d694b9f9c4abdc2617861438f7f8597d89"}
+{"ts": "2026-08-04T00:26:33", "cmd": "file", "detail": "CORE.export.connected += attestation:maintainer believes the exporter is wired into the CLI", "by": "demo", "hash": "30b1a07917feddf07441075e983de92236c460deac20142159ed90746c892b9f"}
+{"ts": "2026-08-04T00:26:33", "cmd": "pointer", "detail": "active=CORE.search", "by": "demo", "hash": "50702380bae831e3d783e313fb5b48ae77cc572d4b3e8263acde5c7c842309ba"}

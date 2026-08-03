@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provenmap — four-axis evidence map</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --line:#2d3646;
+    --text:#e6edf3; --dim:#8b98a9; --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+    --green:#3fb950; --amber:#d29922; --red:#f85149; --blue:#58a6ff; --purple:#bc8cff;
+    --designed:#58a6ff; --built:#bc8cff; --connected:#d29922; --verified:#3fb950;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+  a{color:var(--blue);text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 22px 80px}
+  header.top{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px}
+  header.top h1{font-size:19px;margin:0;letter-spacing:.4px}
+  header.top .sub{color:var(--dim);font-size:12px}
+  .chip{display:inline-block;padding:1px 9px;border-radius:999px;font-size:11px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+  .chip.green{color:var(--green);border-color:var(--green)}
+  .chip.red{color:var(--red);border-color:var(--red)}
+  .chip.amber{color:var(--amber);border-color:var(--amber)}
+  .chip.blue{color:var(--blue);border-color:var(--blue)}
+  .chip.purple{color:var(--purple);border-color:var(--purple)}
+  .chip.click{cursor:pointer}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer}
+  button:hover{border-color:var(--blue)}
+  /* hero */
+  .hero{display:grid;grid-template-columns:2fr 2fr 1fr 1fr;gap:12px;margin:16px 0}
+  @media(max-width:900px){.hero{grid-template-columns:1fr 1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .card .label{font-size:10.5px;letter-spacing:1.2px;color:var(--dim);text-transform:uppercase}
+  .card .big{font-size:30px;font-weight:650;margin:2px 0}
+  .card .foot{font-size:11.5px;color:var(--dim)}
+  .bar{height:8px;background:var(--panel2);border-radius:5px;overflow:hidden;margin:7px 0 4px}
+  .bar>i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--blue),var(--verified))}
+  .debt .big{color:var(--amber)} .debt.zero .big{color:var(--green)}
+  .census .big{color:var(--dim)}
+  /* pointer */
+  .pointer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:10px;padding:10px 14px;margin-bottom:14px}
+  .pointer .lab{font-size:10.5px;letter-spacing:1.2px;color:var(--dim)}
+  .pointer b{font-weight:600}
+  /* fence panel */
+  #fencePanel{display:none;background:var(--panel);border:1px solid var(--red);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-family:var(--mono);font-size:12px;white-space:pre-wrap}
+  /* controls */
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 18px}
+  .controls input[type=search]{flex:1;min-width:220px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:6px 10px;font-size:13px}
+  .toggle{user-select:none}
+  .toggle.off{opacity:.42}
+  /* legend */
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--dim);margin:0 0 14px}
+  .pip{display:inline-block;width:13px;height:13px;border-radius:3px;border:1.5px solid var(--line);vertical-align:-2px;margin-right:3px}
+  .pip.on-designed{background:var(--designed);border-color:var(--designed)}
+  .pip.on-built{background:var(--built);border-color:var(--built)}
+  .pip.on-connected{background:var(--connected);border-color:var(--connected)}
+  .pip.on-verified{background:var(--verified);border-color:var(--verified)}
+  .pip.att{background:repeating-linear-gradient(45deg,transparent,transparent 2px,var(--amber) 2px,var(--amber) 4px);border-color:var(--amber)}
+  /* arcs */
+  .arc{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:16px;overflow:hidden}
+  .archead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:11px 14px;cursor:pointer;border-bottom:1px solid var(--line)}
+  .archead .aid{font-family:var(--mono);font-weight:700;color:var(--blue)}
+  .archead .atitle{font-weight:600}
+  .archead .apct{margin-left:auto;font-family:var(--mono);font-size:12.5px;color:var(--dim)}
+  .arcbar{height:5px;background:var(--panel2)}
+  .arcbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--verified))}
+  .arcsum{padding:8px 14px;color:var(--dim);font-size:12.5px;border-bottom:1px solid var(--line)}
+  /* items */
+  .item{border-bottom:1px solid var(--line)}
+  .item:last-child{border-bottom:none}
+  .irow{display:flex;gap:10px;align-items:center;padding:8px 14px;cursor:pointer}
+  .irow:hover{background:var(--panel2)}
+  .pips{display:flex;gap:3px;flex-shrink:0}
+  .iid{font-family:var(--mono);font-size:12px;color:var(--dim);flex-shrink:0;min-width:170px}
+  .ititle{flex:1;font-size:13.5px}
+  .ipct{font-family:var(--mono);font-size:12px;color:var(--dim);width:44px;text-align:right}
+  .ipct.done{color:var(--green);font-weight:700}
+  .idetail{display:none;padding:4px 16px 14px 16px;background:#12161d;font-size:12.8px}
+  .idetail dl{margin:6px 0}
+  .idetail dt{font-size:10.5px;letter-spacing:1.1px;color:var(--dim);text-transform:uppercase;margin-top:9px}
+  .idetail dd{margin:3px 0 0 0}
+  .ev{font-family:var(--mono);font-size:11.8px;margin:3px 0;padding:5px 8px;background:var(--panel2);border-radius:5px;border-left:3px solid var(--line);word-break:break-word}
+  .ev .k{font-weight:700;margin-right:6px}
+  .ev.designed{border-left-color:var(--designed)} .ev.built{border-left-color:var(--built)}
+  .ev.connected{border-left-color:var(--connected)} .ev.verified{border-left-color:var(--verified)}
+  .ev.attest{border-left-color:var(--amber);background:#2015051f;background:rgba(210,153,34,.07)}
+  .ev .meta{color:var(--dim)}
+  .axisempty{color:var(--dim);font-family:var(--mono);font-size:11.5px}
+  .depchip{cursor:pointer;font-family:var(--mono)}
+  .depchip.ok{color:var(--green);border-color:var(--green)}
+  .flash{animation:flash 1.6s ease-out}
+  @keyframes flash{0%{background:rgba(88,166,255,.25)}100%{background:transparent}}
+  .hidden{display:none!important}
+  h2.section{font-size:14px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);margin:26px 0 10px}
+  .graveyard .irow{opacity:.75}
+  footer{margin-top:34px;border-top:1px solid var(--line);padding-top:12px;color:var(--dim);font-size:11.8px}
+  footer code{font-family:var(--mono)}
+  #dropzone{display:none;border:2px dashed var(--line);border-radius:12px;padding:40px;text-align:center;color:var(--dim);margin:30px 0}
+  .count{color:var(--dim);font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>PROVENMAP</h1>
+      <div class="sub">four evidence axes · done is computed, never filed · <span id="authoredBy"></span></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span id="fenceChip" class="chip" title="click for detail">fence: …</span>
+      <button id="reloadBtn">Reload</button>
+      <button id="expandBtn">Expand all</button>
+      <button id="exportBtn">Export JSON</button>
+    </div>
+  </header>
+
+  <div id="dropzone">Could not fetch <code>map.json</code> (opened as a plain file?).<br>
+    Run <code>provenmap serve</code> — or drop your map file here.
+    <input type="file" id="filePick" accept=".json" style="display:block;margin:14px auto 0">
+  </div>
+
+  <div id="app" class="hidden">
+
+    <div id="fencePanel"></div>
+
+    <div class="hero">
+      <div class="card">
+        <div class="label">Active-scope completion</div>
+        <div class="big" id="activePct">–</div>
+        <div class="bar"><i id="activeBar"></i></div>
+        <div class="foot">what is actually being driven toward (deferred / parked / graveyard excluded)</div>
+      </div>
+      <div class="card">
+        <div class="label">Total-scope completion</div>
+        <div class="big" id="totalPct">–</div>
+        <div class="bar"><i id="totalBar"></i></div>
+        <div class="foot">deferred + parked included — deferral never inflates progress</div>
+      </div>
+      <div class="card debt" id="debtCard">
+        <div class="label">Verification debt</div>
+        <div class="big" id="debtN">–</div>
+        <div class="foot">built but not live-proven — <b>the number to watch</b></div>
+      </div>
+      <div class="card census">
+        <div class="label">Census-pending</div>
+        <div class="big" id="censusN">–</div>
+        <div class="foot">attested claims awaiting grep / artifact proof</div>
+      </div>
+    </div>
+
+    <div class="pointer" id="pointerCard"></div>
+
+    <div class="legend">
+      <span><span class="pip on-designed"></span>Designed (doc)</span>
+      <span><span class="pip on-built"></span>Built (commit / code)</span>
+      <span><span class="pip on-connected"></span>Connected (production call site + census digest)</span>
+      <span><span class="pip on-verified"></span>Verified (live-path artifact)</span>
+      <span><span class="pip att"></span>attestation only — census-pending</span>
+      <span><span class="pip"></span>no evidence = FALSE</span>
+    </div>
+
+    <div class="controls">
+      <input type="search" id="search" placeholder="search id, title, acceptance, notes, evidence refs…">
+      <span id="dispFilters"></span>
+      <span class="chip click toggle off" id="debtOnly">debt only</span>
+      <span class="chip click toggle off" id="censusOnly">census-pending only</span>
+      <span class="count" id="counts"></span>
+    </div>
+
+    <div id="arcs"></div>
+
+    <h2 class="section">Graveyard &amp; dormancy — visible by design</h2>
+    <div id="graveyard"></div>
+
+    <footer id="foot"></footer>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* Progress math MUST mirror provenmap/cli.py::compute_status exactly. */
+const AXES = ["designed","built","connected","verified"];
+const INACTIVE = new Set(["deferred","parked","abandoned","superseded","sealed"]);
+const GRAVEYARD = new Set(["abandoned","superseded","sealed"]);
+const DISP_COLOR = {active:"green",next:"blue",queued:"",continuous:"purple",deferred:"amber",parked:"amber",abandoned:"red",superseded:"red",sealed:"red"};
+
+let DOC=null, FENCE=null;
+const expanded=new Set(); let searchText=""; let debtOnly=false, censusOnly=false;
+const dispEnabled=new Set(["active","next","queued","continuous","deferred","parked","abandoned","superseded","sealed"]);
+const $=id=>document.getElementById(id);
+
+function axisTrue(item,a){return Array.isArray(item[a]) && item[a].length>0;}
+function axisAttestOnly(item,a){return axisTrue(item,a) && item[a].every(r=>r.kind==="attestation");}
+function itemProgress(item,w){return AXES.reduce((s,a)=>s+(axisTrue(item,a)?(w[a]||0):0),0);}
+function itemDone(item){return AXES.every(a=>axisTrue(item,a));}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+function computeStatus(doc){
+  const aw=doc.axis_weights||{}, sw=doc.size_weights||{};
+  let tn=0,td=0,an=0,ad=0; const debt=[]; let census=0;
+  const arcs=[];
+  for(const arc of doc.arcs||[]){
+    let atn=0,atd=0,aan=0,aad=0;
+    for(const it of arc.items||[]){
+      const disp=it.disposition||"queued", p=itemProgress(it,aw), w=sw[it.size]||1;
+      if(!GRAVEYARD.has(disp)){
+        atn+=p*w; atd+=w;
+        for(const a of AXES) for(const r of it[a]||[]) if(r.kind==="attestation") census++;
+        if(axisTrue(it,"built")&&!axisTrue(it,"verified")) debt.push(it.id);
+      }
+      if(!INACTIVE.has(disp)){aan+=p*w; aad+=w;}
+    }
+    tn+=atn; td+=atd; an+=aan; ad+=aad;
+    arcs.push({id:arc.id, active:aad?100*aan/aad:0, total:atd?100*atn/atd:0});
+  }
+  return {active:ad?100*an/ad:0, total:td?100*tn/td:0, debt, census, arcs};
+}
+
+function itemById(id){for(const arc of DOC.arcs||[]) for(const it of arc.items||[]) if(it.id===id) return it; return null;}
+
+/* ------------------------------------------------ render */
+function render(){
+  const st=computeStatus(DOC);
+  $("authoredBy").textContent=(DOC.authored_by||"")+" · "+String(DOC.authored_at||"").slice(0,10);
+  $("activePct").textContent=st.active.toFixed(1)+"%";
+  $("activeBar").style.width=st.active.toFixed(1)+"%";
+  $("totalPct").textContent=st.total.toFixed(1)+"%";
+  $("totalBar").style.width=st.total.toFixed(1)+"%";
+  $("debtN").textContent=st.debt.length;
+  $("debtCard").classList.toggle("zero",st.debt.length===0);
+  $("debtCard").title="built-not-verified: "+st.debt.join(", ");
+  $("censusN").textContent=st.census;
+  renderPointer(); renderFilters(); renderArcs(st); renderFoot(); renderFence();
+}
+
+function renderPointer(){
+  const p=DOC.current_pointer||{}; const el=$("pointerCard"); el.innerHTML="";
+  const it=itemById(p.active_item);
+  el.innerHTML =
+    '<span class="lab">NOW</span><b class="mono">'+esc(p.active_arc||"?")+" / "+esc(p.active_item||"?")+"</b>"+
+    '<span style="color:var(--dim)">'+esc(it?it.title:"")+"</span>";
+  const nxt=(p.next_items||[]);
+  if(nxt.length){
+    const s=document.createElement("span"); s.className="lab"; s.textContent="NEXT"; el.appendChild(s);
+    for(const id of nxt){
+      const c=document.createElement("span"); c.className="chip blue click"; c.textContent=id;
+      c.onclick=()=>jumpTo(id); el.appendChild(c);
+    }
+  }
+  if(p.note){const n=document.createElement("div"); n.style.cssText="flex-basis:100%;color:var(--dim);font-size:12px"; n.textContent=p.note; el.appendChild(n);}
+}
+
+function renderFilters(){
+  const el=$("dispFilters"); el.innerHTML="";
+  const present=new Set();
+  for(const arc of DOC.arcs||[]) for(const it of arc.items||[]) present.add(it.disposition||"queued");
+  for(const d of ["active","next","queued","continuous","deferred","parked","abandoned","superseded","sealed"]){
+    if(!present.has(d)) continue;
+    const c=document.createElement("span");
+    c.className="chip click toggle "+(DISP_COLOR[d]||"")+(dispEnabled.has(d)?"":" off");
+    c.textContent=d;
+    c.onclick=()=>{dispEnabled.has(d)?dispEnabled.delete(d):dispEnabled.add(d); render();};
+    el.appendChild(c);
+  }
+}
+
+function itemMatches(it){
+  const disp=it.disposition||"queued";
+  if(!dispEnabled.has(disp)) return false;
+  if(debtOnly && !(axisTrue(it,"built")&&!axisTrue(it,"verified"))) return false;
+  if(censusOnly && !AXES.some(a=>(it[a]||[]).some(r=>r.kind==="attestation"))) return false;
+  if(!searchText) return true;
+  const hay=[it.id,it.title,it.acceptance,it.note,it.trigger,
+    ...AXES.flatMap(a=>(it[a]||[]).flatMap(r=>[r.ref,r.note,r.by]))].join(" ").toLowerCase();
+  return hay.includes(searchText);
+}
+
+function pipsHtml(it){
+  let h='<span class="pips">';
+  for(const a of AXES){
+    const on=axisTrue(it,a), att=axisAttestOnly(it,a);
+    const cls=on?(att?"pip att":"pip on-"+a):"pip";
+    const state=on?(att?"attestation only (census-pending)":"evidenced"):"no evidence (FALSE)";
+    h+='<span class="'+cls+'" title="'+a+": "+state+'"></span>';
+  }
+  return h+"</span>";
+}
+
+function evidenceHtml(it,a){
+  const recs=it[a]||[];
+  if(!recs.length) return '<dd class="axisempty">'+a+": — (false)</dd>";
+  let h="";
+  for(const r of recs){
+    const att=r.kind==="attestation";
+    h+='<dd class="ev '+a+(att?" attest":"")+'"><span class="k">'+esc(r.kind)+"</span>"+esc(r.ref)+
+       ' <span class="meta">· '+esc(r.date||"")+" · "+esc(r.by||"")+"</span>"+
+       (r.note?'<br><span class="meta">'+esc(r.note)+"</span>":"")+"</dd>";
+  }
+  return h;
+}
+
+function approvalHtml(it,section,label){
+  const recs=it[section]||[];
+  let h="<dt>"+esc(label)+"</dt>";
+  if(!recs.length) return h+'<dd class="axisempty">— (not filed)</dd>';
+  for(const r of recs){
+    h+='<dd class="ev"><span class="k">'+esc(r.kind||"approval")+"</span>"+esc(r.ref||"")+
+       ' <span class="meta">· '+esc(r.date||"")+" · "+esc(r.by||"")+"</span>"+
+       (r.note?'<br><span class="meta">'+esc(r.note)+"</span>":"")+"</dd>";
+  }
+  return h;
+}
+
+function depState(id){
+  const it=itemById(id);
+  if(!it) return {ok:false,label:id+" (?)"};
+  return {ok:itemDone(it),label:id};
+}
+
+function itemHtml(arc,it,aw){
+  const p=itemProgress(it,aw), done=itemDone(it);
+  const disp=it.disposition||"queued";
+  const open=expanded.has(it.id);
+  const blockers=(it.deps||[]).filter(d=>!depState(d).ok);
+  let h='<div class="item" id="item-'+esc(it.id)+'">';
+  h+='<div class="irow" onclick="toggleItem(\''+esc(it.id)+'\')">'+pipsHtml(it)+
+     '<span class="iid">'+esc(it.id)+'</span><span class="ititle">'+esc(it.title)+"</span>";
+  h+='<span class="chip">'+esc(it.size)+'</span><span class="chip '+(DISP_COLOR[disp]||"")+'">'+esc(disp)+"</span>";
+  if(blockers.length && !GRAVEYARD.has(disp)) h+='<span class="chip amber" title="unmet deps: '+esc(blockers.join(", "))+'">waits</span>';
+  h+='<span class="ipct'+(done?" done":"")+'">'+(done?"DONE":Math.round(p*100)+"%")+"</span></div>";
+  h+='<div class="idetail" style="'+(open?"display:block":"")+'"><dl>';
+  if(it.acceptance) h+="<dt>Acceptance signal (what would prove it)</dt><dd>"+esc(it.acceptance)+"</dd>";
+  if(it.trigger) h+="<dt>Trigger (wakes it up)</dt><dd>"+esc(it.trigger)+"</dd>";
+  if(disp==="abandoned") h+="<dt>Abandoned</dt><dd>"+esc(it.abandoned_date||"?")+" — "+esc(it.abandoned_reason||"(reason missing)")+"</dd>";
+  if(it.superseded_by) h+="<dt>Superseded by</dt><dd><span class='chip click depchip' onclick=\"jumpTo('"+esc(it.superseded_by)+"')\">"+esc(it.superseded_by)+"</span></dd>";
+  if((it.deps||[]).length){
+    h+="<dt>Depends on</dt><dd>";
+    for(const d of it.deps){const s=depState(d);
+      h+='<span class="chip click depchip'+(s.ok?" ok":"")+'" onclick="jumpTo(\''+esc(d)+'\')" title="'+(s.ok?"done":"not done")+'">'+esc(d)+"</span> ";}
+    h+="</dd>";
+  }
+  h+="<dt>Evidence</dt>";
+  for(const a of AXES) h+=evidenceHtml(it,a);
+  if(it.census_targets&&it.census_targets.length)
+    h+="<dt>Census targets (grep patterns)</dt><dd class='axisempty'>"+esc(it.census_targets.join("  |  "))+"</dd>";
+  if(it.note) h+="<dt>Note</dt><dd>"+esc(it.note)+"</dd>";
+  // Approvals are deliberately last and do not participate in DONE/progress.
+  h+=approvalHtml(it,"operator_approved","Operator approved");
+  h+=approvalHtml(it,"bench_approved","Bench approved");
+  h+="</dl></div></div>";
+  return h;
+}
+
+function renderArcs(st){
+  const aw=DOC.axis_weights||{};
+  const arcsEl=$("arcs"), graveEl=$("graveyard");
+  arcsEl.innerHTML=""; graveEl.innerHTML="";
+  let shown=0, total=0;
+  for(const arc of DOC.arcs||[]){
+    const stat=st.arcs.find(a=>a.id===arc.id)||{active:0,total:0};
+    const live=[], grave=[];
+    for(const it of arc.items||[]){
+      total++;
+      if(!itemMatches(it)) continue;
+      shown++;
+      (GRAVEYARD.has(it.disposition)||INACTIVE.has(it.disposition)?grave:live).push(it);
+    }
+    if(live.length){
+      const d=document.createElement("div"); d.className="arc";
+      let h='<div class="archead" onclick="toggleArc(\''+esc(arc.id)+'\')"><span class="aid">'+esc(arc.id)+"</span>"+
+        '<span class="atitle">'+esc(arc.title)+'</span><span class="chip '+(DISP_COLOR[arc.disposition]||"")+'">'+esc(arc.disposition)+"</span>"+
+        '<span class="apct">'+stat.active.toFixed(1)+"% active-scope · "+stat.total.toFixed(1)+"% total</span></div>";
+      h+='<div class="arcbar"><i style="width:'+stat.active.toFixed(1)+'%"></i></div>';
+      if(arc.summary) h+='<div class="arcsum">'+esc(arc.summary)+"</div>";
+      h+='<div id="arcbody-'+esc(arc.id)+'">';
+      for(const it of live) h+=itemHtml(arc,it,aw);
+      h+="</div>";
+      d.innerHTML=h; arcsEl.appendChild(d);
+    }
+    if(grave.length){
+      const d=document.createElement("div"); d.className="arc graveyard";
+      let h='<div class="archead"><span class="aid">'+esc(arc.id)+'</span><span class="atitle" style="color:var(--dim)">'+esc(arc.title)+"</span>";
+      if(arc.trigger) h+='<span class="chip amber" title="trigger">wakes when: '+esc(arc.trigger)+"</span>";
+      h+="</div>";
+      for(const it of grave) h+=itemHtml(arc,it,aw);
+      d.innerHTML=h; graveEl.appendChild(d);
+    }
+  }
+  $("counts").textContent=shown+" / "+total+" items";
+}
+
+function renderFoot(){
+  const stampInfo=DOC.integrity?("integrity sha256:"+String(DOC.integrity.hash||"").slice(0,12)+"… stamped "+esc(DOC.integrity.stamped_at||"")+" by "+esc(DOC.integrity.by||"")):"UNSTAMPED";
+  $("foot").innerHTML=
+    "read-only view — every write goes through the <code>provenmap</code> CLI (hand edits turn the fence RED) · "+
+    stampInfo;
+}
+
+function renderFence(){
+  const chip=$("fenceChip"), panel=$("fencePanel");
+  if(!FENCE){chip.textContent="fence: static view"; chip.className="chip"; panel.style.display="none"; return;}
+  if(FENCE.red){chip.textContent="fence: RED ("+FENCE.errors.length+")"; chip.className="chip red click";}
+  else{chip.textContent="fence: GREEN"+(FENCE.warnings.length?" · "+FENCE.warnings.length+" warn":""); chip.className="chip green click";}
+  chip.onclick=()=>{panel.style.display=panel.style.display==="block"?"none":"block";};
+  panel.textContent=[...FENCE.errors.map(e=>"ERROR   "+e),...FENCE.warnings.map(w=>"warning "+w)].join("\n")||"clean";
+  panel.style.borderColor=FENCE.red?"var(--red)":"var(--line)";
+}
+
+/* ------------------------------------------------ interactions */
+window.toggleItem=id=>{expanded.has(id)?expanded.delete(id):expanded.add(id); render();};
+window.toggleArc=id=>{const b=$("arcbody-"+id); if(b) b.style.display=b.style.display==="none"?"":"none";};
+window.jumpTo=id=>{
+  expanded.add(id); render();
+  const el=$("item-"+id);
+  if(el){el.scrollIntoView({behavior:"smooth",block:"center"}); el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),1700);}
+};
+$("search").addEventListener("input",e=>{searchText=e.target.value.trim().toLowerCase(); render();});
+$("debtOnly").onclick=()=>{debtOnly=!debtOnly; $("debtOnly").classList.toggle("off",!debtOnly); render();};
+$("censusOnly").onclick=()=>{censusOnly=!censusOnly; $("censusOnly").classList.toggle("off",!censusOnly); render();};
+$("reloadBtn").onclick=()=>load(true);
+$("expandBtn").onclick=()=>{
+  const all=$("expandBtn").textContent==="Expand all";
+  if(all){for(const arc of DOC.arcs||[]) for(const it of arc.items||[]) expanded.add(it.id);}
+  else expanded.clear();
+  $("expandBtn").textContent=all?"Collapse all":"Expand all";
+  render();
+};
+$("exportBtn").onclick=()=>{
+  const blob=new Blob([JSON.stringify(DOC,null,1)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="provenmap.json"; a.click();
+};
+$("filePick").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f) return;
+  f.text().then(t=>{DOC=JSON.parse(t); FENCE=null; $("dropzone").style.display="none"; $("app").classList.remove("hidden"); render();});
+});
+document.body.addEventListener("dragover",e=>e.preventDefault());
+document.body.addEventListener("drop",e=>{
+  e.preventDefault();
+  const f=e.dataTransfer.files[0]; if(!f) return;
+  f.text().then(t=>{DOC=JSON.parse(t); FENCE=null; $("dropzone").style.display="none"; $("app").classList.remove("hidden"); render();});
+});
+
+/* ------------------------------------------------ load */
+async function load(){
+  try{
+    const r=await fetch("map.json?ts="+Date.now());
+    if(!r.ok) throw new Error(r.status);
+    DOC=await r.json();
+    try{const v=await fetch("api/validate"); FENCE=v.ok?await v.json():null;}catch(_){FENCE=null;}
+    $("dropzone").style.display="none";
+    $("app").classList.remove("hidden");
+    render();
+  }catch(err){
+    $("dropzone").style.display="block";
+    $("app").classList.add("hidden");
+  }
+}
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+$ clipnest add "regex cheatsheet" "..."
+saved snip-742
+$ clipnest find regex
+snip-742  regex cheatsheet
+(live run captured 2026-08-04 -- acceptance: a snippet added via the real CLI is findable)
