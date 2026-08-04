@@ -30,7 +30,7 @@ Provenmap's own axes, applied to provenmap — each false unless it holds eviden
 |---|---|---|
 | **designed** | ✅ | the behavioral contract is written down and was adversarially reviewed |
 | **built** | ✅ | the code exists: 67 tests, CI green on Linux + Windows × Python 3.9/3.11/3.13 |
-| **connected** | — | nothing in production calls it yet |
+| **connected** | — | the standalone package is not yet integrated into a production or external workflow |
 | **verified** | — | no live production run has proven it |
 
 So: **v0.1, designed and built, not yet proven in production use.** The discipline it encodes comes
