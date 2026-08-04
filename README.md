@@ -22,6 +22,21 @@ Enforcement is strictest on the two axes that lie most: hard `connected` evidenc
 
 Built for my own workflow directing AI coding agents on the Ticos project, where "the model said it built it" and "production can actually reach it" turned out to be very different claims. Separated out in case it's useful elsewhere.
 
+## Status: designed + built, verification in process
+
+Provenmap's own axes, applied to provenmap — each false unless it holds evidence:
+
+| axis | | what would earn it |
+|---|---|---|
+| **designed** | ✅ | the behavioral contract is written down and was adversarially reviewed |
+| **built** | ✅ | the code exists: 67 tests, CI green on Linux + Windows × Python 3.9/3.11/3.13 |
+| **connected** | — | nothing in production calls it yet |
+| **verified** | — | no live production run has proven it |
+
+So: **v0.1, designed and built, not yet proven in production use.** The discipline it encodes comes
+from real work; this packaged implementation has not yet earned the last two axes. Treat it as a
+sharp v0.1 rather than a battle-tested dependency, and please report what breaks.
+
 ## Install
 
 ```bash
