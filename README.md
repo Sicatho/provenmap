@@ -7,7 +7,7 @@
 
 Every tracker you have ever used lets anyone — you on an optimistic day, a teammate in a hurry, an AI coding agent that just announced *"implemented and fully wired up!"* — set a status field to `done`. The status is an assertion. Nothing checks it. Over time the board drifts from the code, and the drift is always in the same flattering direction.
 
-Provenmap refuses assertions. Every item carries four **independent evidence axes**, each FALSE unless it holds an evidence record:
+Provenmap makes assertions expensive and visible, and keeps them out of its own conclusion. Every item carries four **independent evidence axes**, each FALSE unless it holds an evidence record — and an axis backed only by an *attestation* (someone saying so) is counted, displayed in lowercase, and **cannot reach `DONE`**:
 
 | Axis | Claim | Evidence demanded |
 |---|---|---|
@@ -16,7 +16,7 @@ Provenmap refuses assertions. Every item carries four **independent evidence axe
 | `connected` | **something on the production path calls it** | a call-site `file:line` that is grep-real *at filing time*, plus the census digest |
 | `verified` | a live run proved it | an artifact path — checked to exist; whether it matches the item's acceptance signal is your judgment, on record |
 
-Enforcement is strictest on the two axes that lie most: hard `connected` evidence can *only* be filed through `provenmap census --record` (the generic `file` command refuses callsite-kind connected evidence outright), and `verified` hard-requires an on-disk artifact — while `designed`/`built` accept any recorded evidence kind.
+Enforcement is strictest on the two axes that lie most: hard `connected` evidence can only be filed through `provenmap census --record` — the generic `file` command refuses callsite-kind connected evidence outright, and `edit` is the sole bypass (see below) — and `verified` hard-requires an on-disk artifact — while `designed`/`built` accept any recorded evidence kind.
 
 **DONE = all four axes evidenced.** It is computed at read time. Storing `done`, `progress`, or `status` on an item, an arc, or the map itself is a validation error.
 
@@ -64,9 +64,10 @@ provenmap status --map examples/demo/provenmap.json
 ```
 ACTIVE-SCOPE completion :  75.0%
 TOTAL-SCOPE completion  :  62.5%
+  of which EVIDENCED    :  62.0%   (the rest is attested -- a say-so, not a proof)
 VERIFICATION DEBT       : 2 built-but-not-verified item(s)
 CENSUS-PENDING          : 1 attestation-backed claim(s)
-REACHABILITY-PENDING    : 0 connected claim(s) with no proven path from a production entry point
+REACHABILITY-PENDING    : 0 connected claim(s) with no entry point named (naming one is your judgment on record, not a proof)
 pointer                 : CORE / CORE.search
 
 [#####################-------]  75.0%  CORE    snippet core (active)
@@ -91,7 +92,9 @@ And the honest limit, stated so nobody over-reads the fence: **a grep proves a s
 
 ## Tamper-evidence
 
-All writes go through the CLI: schema-validated, atomic (tmp+rename), sha256-integrity-stamped, and appended to a changelog (`provenmap.changelog.jsonl`). Hand-editing the map breaks the integrity hash and turns `provenmap validate` RED — by construction, not by policy. Deliberate manual edits are allowed, but they cost an explicit `provenmap restamp --by you --author-ack`, which puts the acknowledgment on the record (the changelog records that an edit happened, not its diff).
+All writes go through the CLI: schema-validated, atomic (tmp+rename), sha256-integrity-stamped, and appended to a changelog (`provenmap.changelog.jsonl`). Hand-editing the map breaks the integrity hash and turns `provenmap validate` RED — by construction, not by policy.
+
+The fence has three states, and only RED exits non-zero, so adding the middle one changes no script's control flow: **RED** on errors, **AMBER** when the map carries unproven-claim debt (attestation-backed axes or connected claims with no entry point named), **GREEN** otherwise. AMBER is scoped to that debt specifically rather than to "a warning exists" — a fresh `init` warns about its own empty scaffold, and a tool that starts every new map at AMBER teaches you to stop reading the colour. Deliberate manual edits are allowed, but they cost an explicit `provenmap restamp --by you --author-ack`, which puts the acknowledgment on the record (the changelog records that an edit happened, not its diff).
 
 The scope of that guarantee, honestly: the unkeyed hash defends against *accidental and unrecorded* edits — the silent drift class. It cannot stop a deliberate forger who recomputes the stamp, and doesn't try; nothing local can.
 
@@ -110,7 +113,9 @@ This tool exists because agent-reported status inflates. The division of labor t
 - **Judgment (yours):** item meaning, acceptance signals, sizes, dispositions, triggers, the `designed` axis, and declaring each item's `census_targets`.
 - **Mechanical (the agent's, or anyone's):** `built` records a commit; `connected` must be filed through `provenmap census --record`, which refuses everything it cannot prove — and the `file` command refuses to accept hand-filed callsite evidence on that axis at all; `verified` needs an artifact that exists on disk.
 
-An agent that files its own roadmap state through provenmap at the end of every run either produces evidence or produces a visible refusal. Both are useful. (The `edit` command remains the full-document judgment escape hatch — validated, stamped, and changelogged, but judgment nonetheless; don't hand it to the agent.)
+An agent that files its own roadmap state through provenmap at the end of every run produces one of three things: mechanical evidence, a visible refusal, or an **attestation** — which is admissible, because work in flight has to be representable, but which is counted as `CENSUS-PENDING`, rendered in lowercase, excluded from the `EVIDENCED` percentage, and unable to make an item `DONE`. Only the first is proof.
+
+(The `edit` command remains the full-document judgment escape hatch — validated, stamped, and changelogged, but judgment nonetheless; don't hand it to the agent. It is also the one bypass to the census custody rule below: it re-validates and re-stamps, but it cannot tell a real census digest from a copied one.)
 
 ## Configuration
 

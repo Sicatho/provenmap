@@ -557,12 +557,39 @@ def axis_true(item: dict, axis: str) -> bool:
     return isinstance(recs, list) and len(recs) > 0
 
 
+def axis_attested_only(item: dict, axis: str) -> bool:
+    """The axis holds records, but every one of them is an attestation.
+
+    An attestation is a person saying so. It is admissible -- work in flight
+    has to be representable -- but it is a CLAIM, and this tool exists to keep
+    claims from reading as evidence. An axis in this state is true-but-unproven.
+    """
+    recs = [r for r in item.get(axis) or () if isinstance(r, dict)]
+    return bool(recs) and all(r.get("kind") == "attestation" for r in recs)
+
+
 def item_progress(item: dict, axis_weights: dict) -> float:
     return sum(float(axis_weights.get(a, 0.0)) for a in AXES if axis_true(item, a))
 
 
+def item_evidenced_progress(item: dict, axis_weights: dict) -> float:
+    """Progress counting only axes backed by something other than a say-so."""
+    return sum(
+        float(axis_weights.get(a, 0.0))
+        for a in AXES
+        if axis_true(item, a) and not axis_attested_only(item, a)
+    )
+
+
 def item_is_done(item: dict) -> bool:
-    return all(axis_true(item, a) for a in AXES)
+    """DONE is computed, never filed -- which has to mean attestations cannot
+    reach it. Four `file --kind attestation` calls used to produce DONE at 100%
+    with a green fence: the exact thing this tool was built to refuse, done
+    through its own front door.
+    """
+    return all(
+        axis_true(item, a) and not axis_attested_only(item, a) for a in AXES
+    )
 
 
 def compute_status(doc: dict) -> dict:
@@ -574,6 +601,7 @@ def compute_status(doc: dict) -> dict:
 
     arcs_out = []
     tot_num = tot_den = act_num = act_den = 0.0
+    ev_act_num = 0.0
     verification_debt = []
     census_pending = 0
     reachability_pending = 0
@@ -581,11 +609,13 @@ def compute_status(doc: dict) -> dict:
 
     for arc in iter_arcs(doc):
         a_tot_num = a_tot_den = a_act_num = a_act_den = 0.0
+        a_ev_act_num = 0.0
         items_out = []
         for item in arc.get("items", ()) or ():
             disp = item.get("disposition", "queued")
             disposition_counts[disp] = disposition_counts.get(disp, 0) + 1
             prog = item_progress(item, axis_weights)
+            ev_prog = item_evidenced_progress(item, axis_weights)
             w = size_of(item)
             in_graveyard = disp in GRAVEYARD_DISPOSITIONS
             in_active_scope = disp not in INACTIVE_DISPOSITIONS
@@ -604,6 +634,7 @@ def compute_status(doc: dict) -> dict:
                     verification_debt.append(item.get("id"))
             if in_active_scope:
                 a_act_num += prog * w
+                a_ev_act_num += ev_prog * w
                 a_act_den += w
             items_out.append(
                 {
@@ -611,8 +642,12 @@ def compute_status(doc: dict) -> dict:
                     "disposition": disp,
                     "size": item.get("size"),
                     "progress": round(prog, 4),
+                    "evidenced_progress": round(ev_prog, 4),
                     "done": item_is_done(item),
                     "axes": {a: axis_true(item, a) for a in AXES},
+                    # Which axes are true on a say-so alone. A consumer that
+                    # reads `axes` without this reads a claim as a proof.
+                    "attested_axes": {a: axis_attested_only(item, a) for a in AXES},
                     "approvals": {
                         section: bool(item.get(section, []))
                         for section in APPROVAL_SECTIONS
@@ -622,6 +657,7 @@ def compute_status(doc: dict) -> dict:
         tot_num += a_tot_num
         tot_den += a_tot_den
         act_num += a_act_num
+        ev_act_num += a_ev_act_num
         act_den += a_act_den
         arcs_out.append(
             {
@@ -629,6 +665,7 @@ def compute_status(doc: dict) -> dict:
                 "title": arc.get("title"),
                 "disposition": arc.get("disposition"),
                 "active_scope_pct": round(100.0 * a_act_num / a_act_den, 1) if a_act_den else 0.0,
+                "evidenced_scope_pct": round(100.0 * a_ev_act_num / a_act_den, 1) if a_act_den else 0.0,
                 "total_scope_pct": round(100.0 * a_tot_num / a_tot_den, 1) if a_tot_den else 0.0,
                 "items": items_out,
             }
@@ -636,6 +673,9 @@ def compute_status(doc: dict) -> dict:
 
     return {
         "active_scope_pct": round(100.0 * act_num / act_den, 1) if act_den else 0.0,
+        # The same scope counting only axes that hold something other than a
+        # say-so. When these two disagree, the difference IS the debt.
+        "evidenced_scope_pct": round(100.0 * ev_act_num / act_den, 1) if act_den else 0.0,
         "total_scope_pct": round(100.0 * tot_num / tot_den, 1) if tot_den else 0.0,
         "verification_debt": len(verification_debt),
         "verification_debt_items": verification_debt,
@@ -814,15 +854,27 @@ def cmd_validate(args) -> int:
     ctx = make_context(args.map, args.root)
     doc = load_doc(ctx)
     errors, warnings = validate_doc(doc, ctx, check_integrity=True)
+    # AMBER is specifically UNPROVEN-CLAIM DEBT, not "there is a warning".
+    # Scoping it that way matters: a fresh `init` warns about an empty scaffold,
+    # and starting every new map at AMBER would teach people to ignore the
+    # colour -- which is how "GREEN (0 errors, 4 warnings)" came to read as
+    # clean on a map whose every axis was a say-so.
+    st = compute_status(doc)
+    debt = st["census_pending"] + st["reachability_pending"]
+    verdict = "RED" if errors else ("AMBER" if debt else "GREEN")
     if args.json:
-        print(json.dumps({"red": bool(errors), "errors": errors, "warnings": warnings}, indent=2, ensure_ascii=False))
+        print(json.dumps({
+            "red": bool(errors), "verdict": verdict, "unproven_claims": debt,
+            "errors": errors, "warnings": warnings,
+        }, indent=2, ensure_ascii=False))
     else:
         for e in errors:
             print(f"ERROR   {e}")
         for w in warnings:
             print(f"warning {w}")
-        verdict = "RED" if errors else "GREEN"
-        print(f"fence: {verdict} ({len(errors)} errors, {len(warnings)} warnings)")
+        tail = f", {debt} unproven claim(s)" if debt else ""
+        # Only RED exits 1, so this changes no script's control flow.
+        print(f"fence: {verdict} ({len(errors)} errors, {len(warnings)} warnings{tail})")
     return 1 if errors else 0
 
 
@@ -834,10 +886,12 @@ def cmd_status(args) -> int:
         print(json.dumps(st, indent=2, ensure_ascii=False))
         return 0
     print(f"ACTIVE-SCOPE completion : {st['active_scope_pct']:5.1f}%")
+    print(f"  of which EVIDENCED    : {st['evidenced_scope_pct']:5.1f}%   (the rest is attested -- a say-so, not a proof)")
     print(f"TOTAL-SCOPE completion  : {st['total_scope_pct']:5.1f}%")
     print(f"VERIFICATION DEBT       : {st['verification_debt']} built-but-not-verified item(s)")
     print(f"CENSUS-PENDING          : {st['census_pending']} attestation-backed claim(s)")
-    print(f"REACHABILITY-PENDING    : {st['reachability_pending']} connected claim(s) with no proven path from a production entry point")
+    print(f"REACHABILITY-PENDING    : {st['reachability_pending']} connected claim(s) with no entry point named "
+          f"(naming one is your judgment on record, not a proof)")
     pointer = st.get("current_pointer") or {}
     if pointer.get("active_item"):
         print(f"pointer                 : {pointer.get('active_arc')} / {pointer.get('active_item')}")
@@ -848,9 +902,17 @@ def cmd_status(args) -> int:
         bar = "#" * filled + "-" * (bar_w - filled)
         print(f"[{bar}] {arc['active_scope_pct']:5.1f}%  {arc['id']:<7} {arc['title']} ({arc['disposition']})")
         for item in arc["items"]:
-            axes = "".join(a[0].upper() if item["axes"][a] else "." for a in AXES)
+            attested = item.get("attested_axes") or {}
+            axes = "".join(
+                ("." if not item["axes"][a] else (a[0].lower() if attested.get(a) else a[0].upper()))
+                for a in AXES
+            )
             flag = "DONE" if item["done"] else f"{int(round(item['progress'] * 100)):3d}%"
             print(f"    {axes}  {flag:>4}  {item['id']:<28} ({item['size']}, {item['disposition']})")
+    if st["census_pending"]:
+        print()
+        print("lowercase axis = attested only (a claim on record, not evidence); "
+              "no item reads DONE while any axis is attested.")
     return 0
 
 
